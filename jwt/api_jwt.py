@@ -94,7 +94,9 @@ class PyJWT(PyJWS):
 
         try:
             payload = json.loads(decoded.decode('utf-8'))
-        except ValueError as e:
+        except (ValueError, RuntimeError) as e:
+            # Nesting too deep for the json module raises RecursionError on
+            # Python 3.5+ and a plain RuntimeError on older interpreters.
             raise DecodeError('Invalid payload string: %s' % e)
         if not isinstance(payload, Mapping):
             raise DecodeError('Invalid payload string: must be a json object')

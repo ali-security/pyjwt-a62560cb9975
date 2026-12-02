@@ -11,6 +11,7 @@ from jwt.exceptions import (
     InvalidAudienceError, InvalidIssuedAtError, InvalidIssuerError,
     MissingRequiredClaimError
 )
+from jwt.utils import base64url_encode, force_unicode
 
 import pytest
 
@@ -68,6 +69,16 @@ class TestJWT:
             jwt.decode(example_jwt, example_secret)
 
         assert 'Invalid payload string' in str(exc.value)
+
+    def test_decode_deeply_nested_payload_throws_decode_error(self, jwt):
+        nested_payload = b'[' * 100000 + b']' * 100000
+        example_jwt = '.'.join((
+            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9',
+            force_unicode(base64url_encode(nested_payload)),
+            ''))
+
+        with pytest.raises(DecodeError, match='Invalid payload'):
+            jwt.decode(example_jwt, verify=False)
 
     def test_decode_with_non_mapping_payload_throws_exception(self, jwt):
         secret = 'secret'
